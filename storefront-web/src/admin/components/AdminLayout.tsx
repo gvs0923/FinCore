@@ -11,6 +11,7 @@ const NAV_ITEMS = [
   { to: "/ledger", label: "Ledger" },
   { to: "/risk", label: "Risk" },
   { to: "/settlement", label: "Settlement" },
+  { to: "/copilot", label: "Copilot" },
 ];
 
 export default function AdminLayout() {

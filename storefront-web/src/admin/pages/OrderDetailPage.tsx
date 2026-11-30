@@ -5,6 +5,7 @@ import { fetchOrder, fetchJournal, refundPayment } from "../api/adminClient";
 import { formatMoney } from "../../lib/money";
 import { formatLedgerAmount } from "../api/ledgerMoney";
 import { hasRole, useAdminUser } from "../auth/adminUser";
+import RiskExplanationPanel from "../components/RiskExplanationPanel";
 
 export default function OrderDetailPage() {
   const { paymentId = "" } = useParams();
@@ -39,6 +40,7 @@ function OrderDetail({ paymentId }: { paymentId: string }) {
     <p>{payment.status} · {formatMoney(payment.amount, payment.currency)}</p>
     <p>Payment {payment.id} · {payment.cardBrand} ending {payment.cardLast4}</p>
     {payment.declineReason && <p>{payment.declineReason}</p>}
+    <RiskExplanationPanel paymentId={payment.id} />
     <h2 className="text-xl font-semibold">Capture journal</h2>
     {journal.isFetching && <p role="status">Loading journal…</p>}
     {journal.isError && <p role="alert">Journal unavailable: {journal.error.message}</p>}
