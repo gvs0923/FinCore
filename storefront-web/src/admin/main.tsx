@@ -15,6 +15,7 @@ import SettlementDetailPage from "./pages/SettlementDetailPage";
 import ReconciliationPage from "./pages/ReconciliationPage";
 import OrdersPage from "./pages/OrdersPage";
 import OrderDetailPage from "./pages/OrderDetailPage";
+import CopilotPage from "./pages/CopilotPage";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -42,6 +43,7 @@ createRoot(document.getElementById("root")!).render(
                 <Route path="settlement/:batchId" element={<SettlementDetailPage />} />
                 <Route path="settlement/reconciliation/:runId" element={<ReconciliationPage />} />
                 <Route path="risk" element={<ReviewQueuePage />} />
+                <Route path="copilot" element={<CopilotPage />} />
               </Route>
             </Routes>
           </BrowserRouter>

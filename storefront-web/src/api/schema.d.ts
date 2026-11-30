@@ -116,6 +116,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/ai/copilot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["copilot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/checkout/sessions/{sessionId}": {
         parameters: {
             query?: never;
@@ -156,6 +172,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["reconciliationItems"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/settlement/reconciliation-runs/{runId}/anomaly-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["anomalySummary"];
         put?: never;
         post?: never;
         delete?: never;
@@ -284,6 +316,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["order"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/orders/{paymentId}/risk-explanation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["riskExplanation"];
         put?: never;
         post?: never;
         delete?: never;
@@ -491,6 +539,10 @@ export interface components {
             missingExternalCount?: number;
             breakDetected?: boolean;
         };
+        CopilotQuestion: {
+            question: string;
+        };
+        StreamingResponseBody: unknown;
         SseEmitter: {
             /** Format: int64 */
             timeout?: number;
@@ -508,6 +560,56 @@ export interface components {
             /** Format: int64 */
             externalFeeMinor?: number;
             externalCurrency?: string;
+        };
+        AnomalySummary: {
+            summary: string;
+            generator: string;
+            fallbackReason: string | null;
+        };
+        ReconAggregates: {
+            runId: string;
+            batchId: string;
+            reportRef: string;
+            currency: string;
+            /** Format: int64 */
+            itemCount: number;
+            /** Format: int64 */
+            matched: number;
+            /** Format: int64 */
+            mismatched: number;
+            /** Format: int64 */
+            missingInternal: number;
+            /** Format: int64 */
+            missingExternal: number;
+            /** Format: int64 */
+            amountOnlyMismatches: number;
+            /** Format: int64 */
+            feeOnlyMismatches: number;
+            /** Format: int64 */
+            amountAndFeeMismatches: number;
+            /** Format: int64 */
+            currencyMismatches: number;
+            /** Format: int64 */
+            netAmountDeltaMinor: number;
+            /** Format: int64 */
+            netFeeDeltaMinor: number;
+            /** Format: int64 */
+            missingInternalAmountMinor: number;
+            /** Format: int64 */
+            missingExternalAmountMinor: number;
+            largestDeltas: components["schemas"]["ReconDelta"][];
+        };
+        ReconAnomalyView: {
+            aggregates: components["schemas"]["ReconAggregates"];
+            summary: components["schemas"]["AnomalySummary"] | null;
+            summaryUnavailableReason: string | null;
+        };
+        ReconDelta: {
+            processorRef: string;
+            /** Format: int64 */
+            amountDeltaMinor: number;
+            /** Format: int64 */
+            feeDeltaMinor: number;
         };
         BatchItem: {
             /** Format: uuid */
@@ -554,7 +656,7 @@ export interface components {
                 [key: string]: unknown;
             };
             risk: components["schemas"]["RiskSummary"];
-            settlement: components["schemas"]["SettlementSummary"];
+            settlement: components["schemas"]["SettlementSummary"] | null;
             health?: {
                 [key: string]: unknown;
             };
@@ -603,6 +705,28 @@ export interface components {
             cardLast4?: string;
             /** Format: date-time */
             createdAt?: string;
+        };
+        RiskExplanationText: {
+            summary: string;
+            citedRules: string[];
+            generator: string;
+            fallbackReason: string | null;
+        };
+        RiskExplanationView: {
+            paymentId: string;
+            decision: string;
+            /** Format: int32 */
+            score: number;
+            firedRules: string[];
+            signals: {
+                [key: string]: unknown;
+            };
+            /** Format: double */
+            mlProbability: number | null;
+            mlModelVersion: string | null;
+            assessedAt: string;
+            explanation: components["schemas"]["RiskExplanationText"] | null;
+            explanationUnavailableReason: string | null;
         };
         AdminMe: {
             name?: string;
@@ -839,6 +963,30 @@ export interface operations {
             };
         };
     };
+    copilot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CopilotQuestion"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["StreamingResponseBody"];
+                };
+            };
+        };
+    };
     getSession: {
         parameters: {
             query?: never;
@@ -901,6 +1049,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ReconciliationItem"][];
+                };
+            };
+        };
+    };
+    anomalySummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                runId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReconAnomalyView"];
                 };
             };
         };
@@ -1079,6 +1249,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Order"];
+                };
+            };
+        };
+    };
+    riskExplanation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RiskExplanationView"];
                 };
             };
         };
