@@ -24,8 +24,8 @@ infra/k8s/secrets.env
 *.log
 
 ## Personal notes, docs & Postman
-AGENTS.md
-docs/*
+# AGENTS.md
+# docs/*
 !docs/performance/
 docs/performance/*
 !docs/performance/README.md
@@ -38,3 +38,8 @@ dist/
 # Playwright saved login sessions (live cookies)
 storefront-web/e2e/.auth/
 storefront-web/.lighthouseci/
+
+## Python
+__pycache__/
+.venv/
+.pytest_cache/

@@ -322,3 +322,90 @@ export function fetchJournal(reference: string) {
   return adminRequest<LedgerJournal>(
     `/v1/admin/ledger/transactions/${encodeURIComponent(reference)}`);
 }
+
+// ---------- AI layer (read-only) ----------
+
+export type RiskExplanationView = components["schemas"]["RiskExplanationView"];
+export type ReconAnomalyView = components["schemas"]["ReconAnomalyView"];
+
+export function fetchRiskExplanation(paymentId: string) {
+  return adminRequest<RiskExplanationView>(
+    `/v1/admin/orders/${encodeURIComponent(paymentId)}/risk-explanation`);
+}
+
+export function fetchAnomalySummary(runId: string) {
+  return adminRequest<ReconAnomalyView>(
+    `/v1/admin/settlement/reconciliation-runs/${encodeURIComponent(runId)}/anomaly-summary`);
+}
+
+// SSE frames are not in the OpenAPI spec, so these few types are hand-written.
+export interface CopilotSource {
+  id: string;
+  kind: string;
+  ref: string;
+  occurredAt: string | null;
+  excerpt: string;
+}
+export interface CopilotDone {
+  type: "done";
+  generator: string;
+  citations: string[];
+  unknownCitations: string[];
+}
+export type CopilotEvent =
+  | { type: "sources"; sources: CopilotSource[] }
+  | { type: "token"; text: string }
+  | CopilotDone
+  | { type: "error"; message: string };
+
+function parseFrame(frame: string): CopilotEvent | null {
+  let event = "message";
+  const data: string[] = [];
+  for (const line of frame.split("\n")) {
+    if (line.startsWith("event:")) event = line.slice(6).trim();
+    else if (line.startsWith("data:")) data.push(line.slice(5).trimStart());
+  }
+  if (!data.length) return null;
+  const payload = JSON.parse(data.join("\n"));
+  switch (event) {
+    case "sources": return { type: "sources", sources: payload };
+    case "token": return { type: "token", text: payload.t };
+    case "done": return { type: "done", ...payload };
+    case "error": return { type: "error", message: payload.message };
+    default: return null;
+  }
+}
+
+// EventSource cannot POST or send the CSRF header, so read the stream with fetch.
+export async function streamCopilot(
+  question: string, onEvent: (event: CopilotEvent) => void, signal: AbortSignal): Promise<void> {
+  const res = await fetch("/v1/admin/ai/copilot", {
+    method: "POST",
+    signal,
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "text/event-stream",
+      "X-XSRF-TOKEN": xsrfToken(),
+      ...traceHeaders(),
+    },
+    body: JSON.stringify({ question }),
+  });
+  if (res.status === 401) {
+    window.dispatchEvent(new Event(ADMIN_SESSION_EXPIRED));
+    throw new AdminAuthError();
+  }
+  if (res.status === 403) throw new AdminForbiddenError();
+  if (!res.ok || !res.body) throw new Error(`Copilot request failed: ${res.status}`);
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) return;
+    buffer += value;
+    for (let sep = buffer.indexOf("\n\n"); sep >= 0; sep = buffer.indexOf("\n\n")) {
+      const event = parseFrame(buffer.slice(0, sep));
+      buffer = buffer.slice(sep + 2);
+      if (event) onEvent(event);
+    }
+  }
+}

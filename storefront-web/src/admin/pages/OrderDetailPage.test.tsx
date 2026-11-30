@@ -4,10 +4,11 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import OrderDetailPage from "./OrderDetailPage";
-import { fetchOrder, fetchJournal, refundPayment, type AdminUser } from "../api/adminClient";
+import { fetchOrder, fetchJournal, refundPayment, fetchRiskExplanation, type AdminUser } from "../api/adminClient";
 import { AdminUserContext } from "../auth/adminUser";
 
-vi.mock("../api/adminClient", () => ({ fetchOrder: vi.fn(), fetchJournal: vi.fn(), refundPayment: vi.fn() }));
+vi.mock("../api/adminClient", () => ({ fetchOrder: vi.fn(), fetchJournal: vi.fn(), refundPayment: vi.fn(),
+  fetchRiskExplanation: vi.fn() }));
 
 function show(roles = ["VIEWER", "FINANCE_OPS"]) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
@@ -27,6 +28,9 @@ beforeEach(() => {
     currency: "USD", status: "CAPTURED", declineReason: "", cardBrand: "Visa", cardLast4: "4242", createdAt: "2026-01-10T10:00:00Z" });
   vi.mocked(fetchJournal).mockResolvedValue({ transactionId: "tx-1", reference: "payment:payment-1",
     description: "Capture", createdAt: "2026-01-10T10:00:00Z", entries: [] });
+  vi.mocked(fetchRiskExplanation).mockResolvedValue({ paymentId: "payment-1", decision: "ALLOW", score: 0,
+    firedRules: [], signals: {}, mlProbability: null, mlModelVersion: null, assessedAt: "2026-01-10T10:00:00Z",
+    explanation: null, explanationUnavailableReason: "AI service unavailable" });
 });
 
 describe("order refund", () => {
